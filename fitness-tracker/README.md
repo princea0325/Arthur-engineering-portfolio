@@ -8,6 +8,7 @@ A phone-friendly web app built for one goal: **lose 45 lb (270 → 225) and pass
 - 💧 **Water tracking.** One-tap cup/bottle buttons, undo, and a goal that rises on workout and hot days.
 - ⏱️ **Rest timer.** Starts when you tap a finished set; beeps, vibrates and keeps the screen awake.
 - 🧥 **What to wear.** Outfit advice for heading out or an outdoor workout, plus a gym bag checklist.
+- 🍽️ **Recipes.** 40 original, lighter takes on tacos, sopes, burritos, asada/pastor/adobada plates, Alfredo and meat-sauce pastas, grilled plates, burgers, hot dogs and Caesar salads (plus breakfasts and occasional desserts). Nutrition is calculated from the ingredients; a daily feed rotates picks so lunches and dinners don't repeat within 10 days. One tap to log a recipe or add its ingredients to the shopping list.
 - 🛒 **Shopping list.** Check items off as you shop. Grouped by store section in walking order, with one-tap healthy staples.
 - 🌦️ **Weather forecast** with a "bad weather for heading out" warning that also swaps outdoor walks for indoor options.
 - 📊 **Progress.** Weight chart, fitness test log, and workouts completed.
@@ -57,6 +58,7 @@ fitness-tracker/
     ├── foods-db.js       Built-in list of ~75 common foods (works offline)
     ├── scanner.js        Camera barcode scanning + label OCR (Tesseract.js)
     ├── label-parser.js   Turns messy OCR text into calories/protein/carbs/fat
+    ├── recipes/          Recipe data, ingredient nutrition, and the daily feed rotation
     ├── shopping.js       Shopping list logic: store-section guessing, add/duplicate rules, grouping
     ├── hydration.js      Water goal and totals
     ├── outfit.js         What to wear for the weather + gym bag checklist

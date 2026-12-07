@@ -6,6 +6,7 @@ import { startBarcodeScan, ocrLabel } from '../scanner.js';
 import { parseNutritionLabel } from '../label-parser.js';
 import { calorieTarget } from '../calc.js';
 import { esc, fmt, $, toast, totals, niceDate, latestWeight } from '../ui.js';
+import { renderRecipes, modeSwitch, bindModeSwitch } from './recipes.js';
 
 export const title = 'Food';
 const MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
@@ -52,6 +53,9 @@ function foodRow(f, i, group) {
 }
 
 export function render(ctx, el) {
+  // The Food tab has two sides: logging what you ate, and recipe ideas.
+  if (ctx.foodUI.mode === 'recipes') return renderRecipes(ctx, el);
+
   const s = ctx.state;
   const date = ctx.foodDate;
   const entries = s.foodLog[date] || [];
@@ -60,6 +64,7 @@ export function render(ctx, el) {
   let online = []; // results from Open Food Facts
 
   el.innerHTML = `
+    ${modeSwitch(ctx)}
     <section class="card">
       <div class="row between">
         <button class="ghost small" id="prev-day" aria-label="Previous day">‹</button>
@@ -103,6 +108,8 @@ export function render(ctx, el) {
 
     ${s.customFoods.length ? `<section class="card"><h2>My foods</h2><ul class="results">${s.customFoods.map((f, i) => foodRow(f, i, 'custom')).join('')}</ul></section>` : ''}
   `;
+
+  bindModeSwitch(ctx, el);
 
   // ---- adding entries ----
   const addEntry = entry => {

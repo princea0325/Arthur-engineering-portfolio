@@ -21,11 +21,14 @@ const VIEWS = { today, food, shopping, workout, weather, progress, settings };
 const ctx = {
   state: load(),
   foodDate: todayISO(),
+  foodUI: { mode: 'log' },                 // Food tab: 'log' or 'recipes'
   workoutUI: { type: null, shuffle: 0 },  // null = "today's scheduled workout"
   weather: { data: null, loading: false, error: null },
 
   // Save to the device, then redraw the current screen.
   save() { save(this.state); render(); },
+  // Save WITHOUT redrawing (for background bookkeeping, like the recipe feed history).
+  persist() { save(this.state); },
   render: () => render(),
 
   // Fetch the forecast (at most every 30 min unless forced).

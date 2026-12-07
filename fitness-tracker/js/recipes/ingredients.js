@@ -1,0 +1,105 @@
+// recipes/ingredients.js — nutrition per 100 g for every recipe ingredient.
+// Values are rounded from USDA FoodData Central (raw weight for meats unless noted).
+// Format:  key: [kcal, protein g, carbs g, fat g, options]
+//   options.pantry = true  -> a staple you likely have; not added to the shopping list
+//   options.shop           -> the name to put on the shopping list
+
+export const INGREDIENTS = {
+  // ---- Meat, poultry & seafood (raw) ----
+  'flank steak':        [155, 21, 0, 7.2, { shop: 'Flank steak' }],
+  'top sirloin':        [150, 21, 0, 7, { shop: 'Top sirloin steak' }],
+  'chicken breast':     [120, 22.5, 0, 2.6, { shop: 'Boneless skinless chicken breast' }],
+  'chicken thighs':     [121, 19.7, 0, 4.1, { shop: 'Boneless skinless chicken thighs' }],
+  'pork tenderloin':    [109, 20.9, 0, 2.2, { shop: 'Pork tenderloin' }],
+  'pork loin':          [143, 21, 0, 6, { shop: 'Boneless pork loin chops' }],
+  'ground beef 93%':    [152, 20.9, 0, 7, { shop: 'Ground beef 93% lean' }],
+  'ground beef 90%':    [176, 20, 0, 10, { shop: 'Ground beef 90% lean' }],
+  'ground turkey 93%':  [150, 18.7, 0, 8.3, { shop: 'Ground turkey 93% lean' }],
+  'turkey sausage':     [170, 19, 1, 10, { shop: 'Turkey breakfast sausage' }],
+  'turkey bacon':       [226, 16, 3, 16, { shop: 'Turkey bacon' }],
+  'shrimp':             [85, 20.1, 0, 0.5, { shop: 'Shrimp (peeled)' }],
+  'hot dogs 97% ff':    [92, 12, 6, 3, { shop: 'Hot dogs, 97% fat-free' }],
+  'eggs':               [143, 12.6, 0.7, 9.5, { shop: 'Eggs' }],
+  'egg whites':         [52, 10.9, 0.7, 0.2, { shop: 'Liquid egg whites' }],
+
+  // ---- Dairy ----
+  'greek yogurt':       [59, 10.2, 3.6, 0.4, { shop: 'Greek yogurt, plain nonfat' }],
+  'milk 2%':            [50, 3.3, 4.8, 2, { shop: 'Milk, 2%' }],
+  'evaporated skim milk': [78, 7.6, 11.4, 0.2, { shop: 'Evaporated fat-free milk' }],
+  'neufchatel':         [253, 9.2, 3.6, 22.8, { shop: 'Light cream cheese (Neufchâtel)' }],
+  'parmesan':           [392, 35.8, 3.2, 25.8, { shop: 'Parmesan cheese' }],
+  'mozzarella part-skim': [254, 24.3, 2.8, 15.9, { shop: 'Part-skim mozzarella' }],
+  'ricotta part-skim':  [138, 11.4, 5.1, 7.9, { shop: 'Part-skim ricotta' }],
+  'cheddar':            [403, 24.9, 1.3, 33, { shop: 'Sharp cheddar' }],
+  'cotija':             [366, 20, 2.8, 30, { shop: 'Cotija cheese' }],
+  'butter':             [717, 0.9, 0.1, 81, { shop: 'Butter' }],
+
+  // ---- Grains, tortillas & bread ----
+  'corn tortillas':     [218, 5.7, 44.6, 2.9, { shop: 'Corn tortillas' }],
+  'flour tortillas':    [300, 8, 49, 7.5, { shop: 'Flour tortillas (burrito size)' }],
+  'masa harina':        [365, 9.4, 76, 3.8, { shop: 'Masa harina' }],
+  'white rice cooked':  [130, 2.7, 28.2, 0.3, { shop: 'Rice' }],
+  'pasta dry':          [371, 13, 75, 1.5, { shop: 'Pasta' }],
+  'buns':               [279, 9.6, 49, 4.3, { shop: 'Burger or hot dog buns' }],
+  'bread':              [265, 9, 49, 3.2, { shop: 'Crusty bread' }],
+  'english muffins':    [203, 8.8, 40, 2, { shop: 'Whole wheat English muffins' }],
+  'angel food cake':    [258, 5.9, 58, 0.8, { shop: 'Angel food cake' }],
+  'graham crackers':    [430, 6.9, 77, 10.6, { shop: 'Graham crackers' }],
+  'flour':              [364, 10, 76, 1, { pantry: true }],
+
+  // ---- Beans ----
+  'black beans cooked': [132, 8.9, 23.7, 0.5, { shop: 'Black beans (canned)' }],
+  'pinto beans cooked': [143, 9, 26, 0.7, { shop: 'Pinto beans (canned)' }],
+  'refried beans ff':   [75, 4.8, 13, 0.3, { shop: 'Fat-free refried beans' }],
+  'baked beans':        [105, 5, 21, 0.4, { shop: 'Baked beans (canned)' }],
+
+  // ---- Vegetables & fruit ----
+  'onion':              [40, 1.1, 9.3, 0.1, { shop: 'Onions' }],
+  'garlic':             [149, 6.4, 33, 0.5, { shop: 'Garlic' }],
+  'bell pepper':        [26, 1, 6, 0.3, { shop: 'Bell peppers' }],
+  'jalapeño':           [29, 0.9, 6.5, 0.4, { shop: 'Jalapeños' }],
+  'tomato':             [18, 0.9, 3.9, 0.2, { shop: 'Tomatoes' }],
+  'romaine':            [17, 1.2, 3.3, 0.3, { shop: 'Romaine lettuce' }],
+  'cabbage':            [25, 1.3, 5.8, 0.1, { shop: 'Cabbage (or coleslaw mix)' }],
+  'cilantro':           [23, 2.1, 3.7, 0.5, { shop: 'Cilantro' }],
+  'parsley':            [36, 3, 6.3, 0.8, { shop: 'Parsley' }],
+  'broccoli':           [34, 2.8, 6.6, 0.4, { shop: 'Broccoli' }],
+  'zucchini':           [17, 1.2, 3.1, 0.3, { shop: 'Zucchini' }],
+  'mushrooms':          [22, 3.1, 3.3, 0.3, { shop: 'Mushrooms' }],
+  'carrot':             [41, 0.9, 9.6, 0.2, { shop: 'Carrots' }],
+  'green beans':        [31, 1.8, 7, 0.2, { shop: 'Green beans' }],
+  'corn kernels':       [86, 3.3, 19, 1.4, { shop: 'Corn on the cob' }],
+  'potatoes':           [77, 2, 17.5, 0.1, { shop: 'Potatoes' }],
+  'sweet potatoes':     [86, 1.6, 20, 0.1, { shop: 'Sweet potatoes' }],
+  'avocado':            [160, 2, 8.5, 14.7, { shop: 'Avocados' }],
+  'pickles':            [11, 0.5, 2.4, 0.2, { shop: 'Dill pickles' }],
+  'pineapple':          [50, 0.5, 13, 0.1, { shop: 'Pineapple' }],
+  'apple':              [52, 0.3, 13.8, 0.2, { shop: 'Apples' }],
+  'banana':             [89, 1.1, 22.8, 0.3, { shop: 'Bananas' }],
+  'strawberries':       [32, 0.7, 7.7, 0.3, { shop: 'Strawberries' }],
+  'lime juice':         [25, 0.4, 8.4, 0.1, { shop: 'Limes' }],
+  'lemon juice':        [22, 0.4, 6.9, 0.2, { shop: 'Lemons' }],
+  'orange juice':       [45, 0.7, 10.4, 0.2, { shop: 'Oranges' }],
+
+  // ---- Sauces, chiles & condiments ----
+  'crushed tomatoes':   [32, 1.6, 7.3, 0.3, { shop: 'Crushed tomatoes (canned)' }],
+  'tomato paste':       [82, 4.3, 18.9, 0.5, { shop: 'Tomato paste' }],
+  'salsa':              [36, 1.5, 7, 0.2, { shop: 'Salsa' }],
+  'chipotle in adobo':  [60, 2, 10, 1.5, { shop: 'Chipotle peppers in adobo' }],
+  'guajillo chiles':    [290, 11, 50, 8, { shop: 'Dried guajillo chiles' }],
+  'bbq sauce':          [172, 0.8, 41, 0.6, { shop: 'BBQ sauce' }],
+  'ketchup':            [101, 1, 27, 0.1, { shop: 'Ketchup' }],
+  'mustard':            [66, 4.4, 5.8, 3.3, { shop: 'Mustard' }],
+  'dijon':              [66, 4.4, 5.8, 3.3, { shop: 'Dijon mustard' }],
+  'light mayo':         [333, 0.9, 9.2, 33, { shop: 'Light mayonnaise' }],
+  'peanut butter':      [588, 25, 20, 50, { shop: 'Peanut butter' }],
+  'chicken broth':      [6, 1, 0.4, 0.2, { shop: 'Low-sodium chicken broth' }],
+  'worcestershire':     [78, 0, 19, 0, { pantry: true }],
+  'vinegar':            [18, 0, 0.6, 0, { pantry: true }],
+  'olive oil':          [884, 0, 0, 100, { pantry: true }],
+  'honey':              [304, 0.3, 82, 0, { pantry: true }],
+  'sugar':              [387, 0, 100, 0, { pantry: true }],
+  'cocoa powder':       [228, 19.6, 57.9, 13.7, { shop: 'Unsweetened cocoa powder' }],
+  'chocolate chips':    [480, 4.2, 64, 30, { shop: 'Dark or semisweet chocolate chips' }],
+  'spices':             [0, 0, 0, 0, { pantry: true }], // salt, pepper, cumin, chili powder…
+};
