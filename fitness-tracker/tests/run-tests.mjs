@@ -7,6 +7,10 @@ import { guessCategory, addItem, groupForStore, STAPLES } from '../js/shopping.j
 import { waterTotal, waterGoal, DEFAULT_GOAL_OZ } from '../js/hydration.js';
 import { outfitAdvice, gymBag } from '../js/outfit.js';
 import { fmtClock } from '../js/timer.js';
+import { RECIPES } from '../js/recipes/recipes.js';
+import { INGREDIENTS } from '../js/recipes/ingredients.js';
+import { recipeNutrition, shoppingItems } from '../js/recipes/nutrition.js';
+import { dailyFeed, recordShown, todaysPicks, reshuffle } from '../js/recipes/feed.js';
 
 let failed = 0;
 function check(name, actual, expected) {
@@ -126,6 +130,68 @@ check('timer shows 0:05', fmtClock(4.1), '0:05');
 const ws = generateWorkout({ type: 'strength', location: 'gym', week: 6, seed: 2 });
 check('strength + test prep sections are marked for rest', ws.sections.filter(s => s.rest).map(s => s.title), ['Strength circuit', 'Test prep: push-ups & sit-ups']);
 check('strength exercises carry their set count', ws.sections[1].items.every(i => i.sets === 3), true);
+
+// --- Recipes: nutrition ---
+check('every recipe ingredient has nutrition data', RECIPES.flatMap(r => r.ingredients.filter(([k]) => !INGREDIENTS[k]).map(([k]) => `${r.id}:${k}`)), []);
+check('recipe ids are unique', new Set(RECIPES.map(r => r.id)).size, RECIPES.length);
+const mains = RECIPES.filter(r => r.meal.includes('dinner') || r.meal.includes('lunch'));
+const outOfRange = (list, lo, hi, minP) => list.map(r => ({ id: r.id, ...recipeNutrition(r) }))
+  .filter(n => n.kcal < lo || n.kcal > hi || n.protein < minP).map(n => `${n.id} ${n.kcal}kcal ${n.protein}gP`);
+check('every main is 400–700 kcal with ≥ 20 g protein', outOfRange(mains, 400, 700, 20), []);
+check('every breakfast is 300–550 kcal with ≥ 20 g protein', outOfRange(RECIPES.filter(r => r.cat === 'breakfast'), 300, 550, 20), []);
+check('every dessert is ≤ 250 kcal', outOfRange(RECIPES.filter(r => r.cat === 'dessert'), 0, 250, 0), []);
+check('nutrition math: 100 g chicken breast in a 1-serving recipe = 120 kcal',
+  recipeNutrition({ id: 't', serves: 1, ingredients: [['chicken breast', 100, '']] }).kcal, 120);
+check('shopping list skips pantry staples (oil, spices)',
+  shoppingItems(RECIPES.find(r => r.id === 'carne-asada-tacos')).some(n => /oil|spice/i.test(n)), false);
+
+// --- Recipes: the daily feed over 60 days ---
+{
+  let history = {}; const last = {}; let minGap = Infinity, sameCat = 0, desserts = 0, stable = true;
+  for (let i = 0; i < 60; i++) {
+    const d = new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10);
+    const f = dailyFeed(RECIPES, { date: d, history });
+
+    for (const k of ['dinner', 'lunch']) {
+      if (last[f[k].id] != null) minGap = Math.min(minGap, i - last[f[k].id]);
+      last[f[k].id] = i;
+    }
+    if (f.dinner.cat === f.lunch.cat) sameCat++;
+    if (f.dessert) desserts++;
+    history = recordShown(history, f, d);
+  }
+  check('feed: no lunch/dinner repeats within 10 days (60-day simulation)', minGap >= 10, true);
+  check('feed: lunch and dinner are never the same cuisine', sameCat, 0);
+  check('feed: desserts only occasionally (~2 per week)', desserts >= 14 && desserts <= 20, true);
+}
+{
+  // The app's helper: redraws during the day must show the same picks, every day.
+  const R = { history: {}, favorites: [], hidden: [], today: null };
+  let stable = true, last = {}, minGap = Infinity;
+  for (let i = 0; i < 60; i++) {
+    const d = new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10);
+    const a = todaysPicks(RECIPES, R, d).feed;
+    const b = todaysPicks(RECIPES, R, d).feed;   // redraw
+    const c = todaysPicks(RECIPES, R, d).feed;   // another redraw
+    if ([b, c].some(x => x.dinner !== a.dinner || x.lunch !== a.lunch || x.breakfast !== a.breakfast)) stable = false;
+    for (const k of ['dinner', 'lunch']) { if (last[a[k].id] != null) minGap = Math.min(minGap, i - last[a[k].id]); last[a[k].id] = i; }
+  }
+  check('feed: same picks on every redraw during the day', stable, true);
+  check('feed (app helper): no repeats within 10 days', minGap >= 10, true);
+  const R2 = { history: {}, favorites: [], hidden: [], today: null };
+  const first = todaysPicks(RECIPES, R2, '2027-05-05').feed;
+  reshuffle(R2, first);
+  const second = todaysPicks(RECIPES, R2, '2027-05-05').feed;
+  check('"New ideas" swaps picks and frees the skipped ones', second.dinner !== first.dinner && R2.history[first.dinner.id] === undefined, true);
+}
+{
+  const f0 = dailyFeed(RECIPES, { date: '2027-03-03' });
+  const f1 = dailyFeed(RECIPES, { date: '2027-03-03', seed: 1, avoid: Object.values(f0).filter(Boolean).map(r => r.id) });
+  check('"New ideas" gives different dinner and lunch', f1.dinner !== f0.dinner && f1.lunch !== f0.lunch, true);
+  const hidden = RECIPES.filter(r => r.cat === 'mexican').map(r => r.id);
+  const noMex = Array.from({ length: 20 }, (_, i) => dailyFeed(RECIPES, { date: `2027-04-${String(i + 1).padStart(2, '0')}`, hidden }));
+  check('"Not for me" recipes never appear', noMex.some(f => [f.dinner, f.lunch].some(r => r.cat === 'mexican')), false);
+}
 
 console.log(failed ? `\n${failed} test(s) FAILED` : '\nAll tests passed ✔');
 process.exit(failed ? 1 : 0);

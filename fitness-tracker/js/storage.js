@@ -33,6 +33,7 @@ export const DEFAULT_STATE = {
   workoutsDone: [],  // [ {date, title} ]
   water: {},         // { '2026-12-07': [8, 16.9, 8] } — ounces per drink
   shoppingList: [],  // [ {id, name, qty, category, checked} ]
+  recipes: { favorites: [], hidden: [], history: {}, today: null }, // recipe feed memory
   settings: {
     location: 'gym', // 'gym' | 'home'
     restSeconds: 90,   // rest timer default

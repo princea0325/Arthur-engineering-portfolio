@@ -6,6 +6,9 @@ import { describe } from '../weather.js';
 import { outfitAdvice } from '../outfit.js';
 import { DEFAULT_GOAL_OZ, QUICK_ADDS, waterTotal, waterGoal, ozToCups } from '../hydration.js';
 import { esc, fmt, fmt1, bar, totals, latestWeight, toast, icon, ring, greeting, niceDate } from '../ui.js';
+import { todaysFeed, openRecipe } from './recipes.js';
+import { recipeNutrition } from '../recipes/nutrition.js';
+import { CATEGORIES } from '../recipes/recipes.js';
 
 export const title = 'Today';
 
@@ -52,6 +55,9 @@ export function render(ctx, el) {
         : `<div class="alert ok">${icon('check')}<span>Good to head out.</span></div>`}`;
   }
 
+  const idea = todaysFeed(ctx).dinner;
+  const ideaN = idea ? recipeNutrition(idea) : null;
+
   el.innerHTML = `
     <div class="hello">
       <div class="muted">${esc(niceDate(today, { weekday: 'long', month: 'long', day: 'numeric' }))}</div>
@@ -94,6 +100,15 @@ export function render(ctx, el) {
       ${waterLog.length ? `<button class="link-btn" id="water-undo">${icon('undo')} Undo last (${fmt1(waterLog.at(-1))} oz)</button>` : ''}
     </section>
 
+    ${idea ? `<section class="card">
+      <div class="row between"><h2>${icon('food')} Dinner idea</h2><a href="#food" id="more-recipes" class="small">More recipes ›</a></div>
+      <button class="recipe-card" id="dinner-idea">
+        <span class="recipe-tile cat-${idea.cat}" aria-hidden="true">${CATEGORIES[idea.cat].emoji}</span>
+        <span class="recipe-info"><strong>${esc(idea.name)}</strong>
+          <span class="small muted">${fmt(ideaN.kcal)} kcal · ${ideaN.protein} g protein · ${idea.time} min</span></span>
+      </button>
+    </section>` : ''}
+
     <section class="card">
       <div class="row between">
         <h2>${icon('dumbbell')} Today's workout</h2>
@@ -121,6 +136,9 @@ export function render(ctx, el) {
         <button class="primary">Log</button>
       </form>
     </section>`;
+
+  el.querySelector('#dinner-idea')?.addEventListener('click', () => openRecipe(ctx, idea));
+  el.querySelector('#more-recipes')?.addEventListener('click', () => { ctx.foodUI.mode = 'recipes'; });
 
   el.querySelectorAll('[data-oz]').forEach(b => b.onclick = () => {
     const oz = Number(b.dataset.oz);

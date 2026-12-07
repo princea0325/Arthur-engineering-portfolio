@@ -114,6 +114,10 @@ const fakeTesseract = `window.Tesseract = { recognize: async (img, lang, opts) =
   await page.click('#quick-weigh button');
   await page.waitForTimeout(100);
   check('Weigh-in updates current weight', (await page.textContent('.stats')).includes('268.4'));
+  check('Today shows a dinner idea that opens the recipe', await page.isVisible('#dinner-idea'));
+  await page.click('#dinner-idea');
+  await page.waitForSelector('#recipe-dialog[open]');
+  await page.click('[data-act="close"]');
   await shot('1-today');
 
   // Food: local search + add
@@ -192,6 +196,54 @@ const fakeTesseract = `window.Tesseract = { recognize: async (img, lang, opts) =
   await page.click('#clear-checked');
   check('Clear checked removes bought items', (await page.$$('.shop-item')).length === 3);
 
+  // Recipes
+  await page.click('a[data-tab="food"]');
+  await page.click('[data-food-mode="recipes"]');
+  await page.waitForSelector('.recipe-card');
+  const slots = await page.$$eval('.recipe-slot', s => s.map(x => x.textContent));
+  check("Today's picks include dinner, lunch and breakfast", ['Dinner', 'Lunch', 'Breakfast'].every(x => slots.includes(x)));
+  check('Recipe cards show a fits-your-day badge', (await page.$$('.fit')).length >= 3);
+  await shot('9a-recipes');
+  const firstPick = await page.textContent('.recipe-card strong');
+  await page.click('#new-ideas');
+  await page.waitForTimeout(100);
+  check('"New ideas" changes the picks', (await page.textContent('.recipe-card strong')) !== firstPick);
+  await page.click('[data-cat="pasta"]');
+  check('Category filter shows only pasta', (await page.$$eval('#recipe-results .recipe-tile', t => t.every(x => x.classList.contains('cat-pasta')))));
+  await page.fill('#recipe-search', 'alfredo');
+  check('Recipe search finds Alfredo', (await page.textContent('#recipe-results')).includes('Chicken Alfredo'));
+  await page.click('#recipe-results .recipe-card');
+  await page.waitForSelector('#recipe-dialog[open]');
+  const dlgText = await page.textContent('#recipe-dialog');
+  check('Recipe page shows nutrition, ingredients and steps', dlgText.includes('protein') && dlgText.includes('Ingredients') && dlgText.includes('Steps'));
+  check('Recipe page links to NYT Cooking and Allrecipes searches',
+    (await page.getAttribute('#recipe-dialog a[href*="cooking.nytimes.com/search"]', 'href')).includes('alfredo')
+    && !!(await page.$('#recipe-dialog a[href*="allrecipes.com/search"]')));
+  await shot('9-recipe');
+  await page.click('[data-act="fav"]');
+  check('Favorite a recipe', (await page.textContent('[data-act="fav"]')).includes('Saved'));
+  await page.click('[data-act="shop"]');
+  await page.selectOption('#r-meal', 'Dinner');
+  await page.click('[data-act="log"]');
+  await page.waitForSelector('#recipe-dialog', { state: 'hidden' });
+  await page.click('[data-cat="fav"]');
+  check('Favorites filter shows the saved recipe', (await page.textContent('#recipe-results')).includes('Alfredo'));
+  await page.click('[data-food-mode="log"]');
+  check('Logging a recipe adds it to the food log', (await page.textContent('main')).includes('Lighter Chicken Alfredo'));
+  await page.click('a[data-tab="shopping"]');
+  await page.waitForSelector('#add-item');
+  check('Recipe ingredients added to shopping list', (await page.textContent('main')).includes('Parmesan cheese'));
+  await page.click('a[data-tab="food"]');
+  await page.click('[data-food-mode="recipes"]');
+  await page.click('[data-cat="all"]');
+  await page.fill('#recipe-search', 'chili dogs');
+  await page.click('#recipe-results .recipe-card');
+  await page.click('[data-act="hide"]');
+  await page.fill('#recipe-search', 'chili dogs');
+  check('"Not for me" hides a recipe', !(await page.textContent('#recipe-results')).includes('Chili Dogs'));
+  await page.fill('#recipe-search', '');
+  await page.click('[data-food-mode="log"]');
+
   // Rest timer: tapping a set bubble auto-starts rest
   await page.click('a[data-tab="workout"]');
   await page.click('button[data-type="strength"]');
@@ -263,6 +315,9 @@ const fakeTesseract = `window.Tesseract = { recognize: async (img, lang, opts) =
   await shot('6-settings');
 
   // Reload: data persists
+  await page.click('a[data-tab="shopping"]');
+  await page.waitForSelector('#add-item');
+  const shopCount = (await page.$$('.shop-item')).length;
   await page.reload();
   await page.waitForSelector('main .card');
   await page.click('a[data-tab="progress"]');
@@ -270,7 +325,7 @@ const fakeTesseract = `window.Tesseract = { recognize: async (img, lang, opts) =
   check('Data survives a page reload', (await page.textContent('main')).includes('19:30'));
   await page.click('a[data-tab="shopping"]');
   await page.waitForSelector('#add-item');
-  check('Shopping list survives a page reload', (await page.$$('.shop-item')).length === 3);
+  check('Shopping list survives a page reload', shopCount > 3 && (await page.$$('.shop-item')).length === shopCount);
 
   // Dark mode screenshot
   await page.emulateMedia({ colorScheme: 'dark' });
