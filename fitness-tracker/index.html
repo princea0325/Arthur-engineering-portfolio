@@ -89,5 +89,12 @@
 
   <!-- type="module" lets our JS files import each other -->
   <script type="module" src="js/app.js"></script>
+  <script>
+    // Service worker: always fetch the newest app files when online, work offline otherwise.
+    // Browsers only allow this on https:// pages (like GitHub Pages) or localhost.
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      navigator.serviceWorker.register('sw.js').catch(err => console.warn('Service worker not registered', err));
+    }
+  </script>
 </body>
 </html>

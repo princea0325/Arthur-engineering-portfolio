@@ -104,6 +104,7 @@ At 270 lb, 74.5″, age 30, lightly active, 1.5 lb/week: BMR ≈ 2,262 → TDEE 
 ```bash
 node fitness-tracker/tests/run-tests.mjs        # logic: label parsing, calorie math, workouts
 node fitness-tracker/tests/browser-test.cjs     # whole app in headless Chrome (needs Playwright)
+node fitness-tracker/tests/sw-test.cjs          # updates arrive + offline mode (service worker)
 ```
 
 The browser test replaces the weather, food, and OCR services with fake responses, so it runs without internet.
