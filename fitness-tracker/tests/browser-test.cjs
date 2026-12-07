@@ -148,6 +148,34 @@ const fakeTesseract = `window.Tesseract = { recognize: async (img, lang, opts) =
   await page.waitForTimeout(100);
   check('Delete removes exactly one entry', (await page.$$eval('ul.entries li', l => l.length)) === before - 1);
 
+  // Shopping list
+  await page.click('a[data-tab="shopping"]');
+  await page.fill('input[name="itemName"]', 'Peanut butter');
+  await page.click('#add-item button');
+  check('Cursor returns to the add box after adding', await page.evaluate(() => document.activeElement.name === 'itemName'));
+  await page.fill('input[name="itemName"]', 'bananas');
+  await page.fill('input[name="qty"]', '6');
+  await page.press('input[name="itemName"]', 'Enter');
+  await page.click('button[data-staple="Chicken breast"]');
+  await page.click('button[data-staple="Greek yogurt, plain"]');
+  const sections = await page.$$eval('.shop-group h3', hs => hs.map(h => h.textContent.split(' (')[0].trim()));
+  check('Items grouped in store order', JSON.stringify(sections) === JSON.stringify(['Produce', 'Meat & Seafood', 'Dairy & Eggs', 'Pantry']));
+  await page.fill('input[name="itemName"]', 'Bananas');
+  await page.click('#add-item button');
+  check('Duplicate not added twice', (await page.$$('.shop-item')).length === 4);
+  await page.click('.shop-item:has-text("bananas") label');
+  await page.click('.shop-item:has-text("Chicken breast") label');
+  check('Checking off moves items to "In the cart"', (await page.textContent('main')).includes('2 of 4 in the cart')
+    && (await page.$$('.shop-item.checked')).length === 2);
+  await page.selectOption('.shop-item:has-text("Peanut butter") select', 'Other');
+  check('Item section can be changed', (await page.$$eval('.shop-group h3', hs => hs.map(h => h.textContent))).some(t => t.startsWith('Other')));
+  await shot('8-shopping');
+  await page.click('#uncheck-all');
+  check('Uncheck all resets the list for next trip', (await page.$$('.shop-item.checked')).length === 0);
+  await page.click('.shop-item:has-text("Greek yogurt") label');
+  await page.click('#clear-checked');
+  check('Clear checked removes bought items', (await page.$$('.shop-item')).length === 3);
+
   // Workout
   await page.click('a[data-tab="workout"]');
   await page.click('button[data-type="cardio"]');
@@ -194,6 +222,9 @@ const fakeTesseract = `window.Tesseract = { recognize: async (img, lang, opts) =
   await page.click('a[data-tab="progress"]');
   await page.waitForSelector('#weight-chart svg');
   check('Data survives a page reload', (await page.textContent('main')).includes('19:30'));
+  await page.click('a[data-tab="shopping"]');
+  await page.waitForSelector('#add-item');
+  check('Shopping list survives a page reload', (await page.$$('.shop-item')).length === 3);
 
   // Dark mode screenshot
   await page.emulateMedia({ colorScheme: 'dark' });

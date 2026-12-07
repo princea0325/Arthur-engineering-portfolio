@@ -79,7 +79,7 @@ main { max-width: 720px; margin: 0 auto; padding: 12px; outline: none; }
 /* ---------- Tab bar ---------- */
 .tabbar {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 5;
-  display: grid; grid-template-columns: repeat(5, 1fr);
+  display: grid; grid-template-columns: repeat(6, 1fr);
   background: var(--surface); border-top: 1px solid var(--border);
   padding-bottom: env(safe-area-inset-bottom);
 }
@@ -167,6 +167,19 @@ ol.phases { padding-left: 1.2rem; margin: 0; }
 ol.phases li { margin-bottom: 8px; }
 ol.phases li.past { opacity: .55; }
 ol.phases li.current strong { color: var(--accent); }
+
+/* ---------- Shopping list ---------- */
+.row > input.qty { flex: 0 0 72px; }
+.shop-progress { margin-top: 12px; }
+.shop-group h3 { margin-top: 0; }
+ul.shop-list { list-style: none; margin: 0; padding: 0; }
+.shop-item { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--border); }
+.shop-item:last-child { border-bottom: none; }
+.shop-item label { flex: 1; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 0;
+  color: var(--text); font-size: 1.05rem; cursor: pointer; }
+.shop-item input[type="checkbox"] { width: 26px; height: 26px; flex: none; accent-color: var(--good); }
+.shop-item.checked .shop-name { text-decoration: line-through; color: var(--text-2); }
+.cat-select { width: auto; max-width: 112px; padding: 6px; font-size: .75rem; color: var(--text-2); }
 
 /* ---------- Weather ---------- */
 .hours { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x mandatory; }

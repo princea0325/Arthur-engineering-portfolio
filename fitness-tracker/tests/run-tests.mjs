@@ -3,6 +3,7 @@
 import { parseNutritionLabel } from '../js/label-parser.js';
 import { bmr, calorieTarget, bmi, parseTime, fmtTime } from '../js/calc.js';
 import { generateWorkout, programPhase, cardioPlan } from '../js/workouts.js';
+import { guessCategory, addItem, groupForStore, STAPLES } from '../js/shopping.js';
 
 let failed = 0;
 function check(name, actual, expected) {
@@ -66,6 +67,27 @@ const gc = generateWorkout({ type: 'cardio', location: 'gym', week: 2, seed: 3 }
 check('gym cardio ends with sauna cooldown', gc.sections.some(s => /sauna/i.test(s.title)), true);
 const bad = cardioPlan({ location: 'home', week: 2, seed: 0, badWeather: true });
 check('bad weather removes outdoor walks', /outdoor/i.test(bad.name), false);
+
+// --- Shopping list ---
+const cats = Object.fromEntries(['Bananas', 'Chicken breast', 'Greek yogurt', 'Peanut butter', 'Chicken broth',
+  'Eggplant', 'Eggs', 'Graham crackers', 'Steak', 'Frozen broccoli', 'Hamburger buns', 'Sparkling water',
+  'Canned tuna', 'Paper towels'].map(n => [n, guessCategory(n)]));
+check('section guesses', cats, {
+  'Bananas': 'Produce', 'Chicken breast': 'Meat & Seafood', 'Greek yogurt': 'Dairy & Eggs', 'Peanut butter': 'Pantry',
+  'Chicken broth': 'Pantry', 'Eggplant': 'Produce', 'Eggs': 'Dairy & Eggs', 'Graham crackers': 'Pantry',
+  'Steak': 'Meat & Seafood', 'Frozen broccoli': 'Frozen', 'Hamburger buns': 'Bakery & Grains',
+  'Sparkling water': 'Drinks', 'Canned tuna': 'Pantry', 'Paper towels': 'Other' });
+check('every staple gets a real section', STAPLES.filter(n => guessCategory(n) === 'Other'), []);
+let L = addItem([], '  eggs ', '1 dozen').list;
+check('add trims the name and keeps qty', [L[0].name, L[0].qty], ['eggs', '1 dozen']);
+check('same item twice (any case) is a duplicate', addItem(L, 'EGGS').status, 'duplicate');
+L = L.map(i => ({ ...i, checked: true }));
+const again = addItem(L, 'Eggs');
+check('re-adding a bought item puts it back on the list', [again.status, again.list.length, again.list[0].checked], ['unchecked', 1, false]);
+check('empty name is ignored', addItem([], '   ').status, 'empty');
+L = ['Steak', 'Apples', 'Milk', 'Soda'].reduce((acc, n) => addItem(acc, n).list, []);
+L[1] = { ...L[1], checked: true };
+check('groups follow store order and hide checked items', groupForStore(L).map(g => g.category), ['Meat & Seafood', 'Dairy & Eggs', 'Drinks']);
 
 console.log(failed ? `\n${failed} test(s) FAILED` : '\nAll tests passed ✔');
 process.exit(failed ? 1 : 0);

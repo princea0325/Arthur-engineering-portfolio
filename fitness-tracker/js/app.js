@@ -12,8 +12,9 @@ import * as workout from './views/workout.js';
 import * as weather from './views/weather.js';
 import * as progress from './views/progress.js';
 import * as settings from './views/settings.js';
+import * as shopping from './views/shopping.js';
 
-const VIEWS = { today, food, workout, weather, progress, settings };
+const VIEWS = { today, food, shopping, workout, weather, progress, settings };
 
 // `ctx` (context) is handed to every view: the data plus a few shared actions.
 const ctx = {

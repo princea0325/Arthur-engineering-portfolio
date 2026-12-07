@@ -5,6 +5,7 @@ A phone-friendly web app built for one goal: **lose 45 lb (270 → 225) and pass
 - 🍽️ **Calorie tracking.** Search by food name, **scan a barcode**, or **photograph a nutrition label** (the app reads it with OCR).
 - 💪 **Workout generator.** Gym or home. Strength, low-impact cardio (swimming, elliptical, long incline treadmill walks, bike), test prep, and recovery, with **sauna cooldowns and stretches**.
 - 📈 **A 4-phase plan** that builds from low-impact work to jogging intervals to your full 1.5-mile run, with push-up and sit-up progressions.
+- 🛒 **Shopping list.** Check items off as you shop. Grouped by store section in walking order, with one-tap healthy staples.
 - 🌦️ **Weather forecast** with a "bad weather for heading out" warning that also swaps outdoor walks for indoor options.
 - 📊 **Progress.** Weight chart, fitness test log, and workouts completed.
 
@@ -53,8 +54,9 @@ fitness-tracker/
     ├── foods-db.js       Built-in list of ~75 common foods (works offline)
     ├── scanner.js        Camera barcode scanning + label OCR (Tesseract.js)
     ├── label-parser.js   Turns messy OCR text into calories/protein/carbs/fat
+    ├── shopping.js       Shopping list logic: store-section guessing, add/duplicate rules, grouping
     ├── ui.js             Shared helpers (HTML escaping, progress bars, totals)
-    └── views/            One file per screen: today, food, workout, weather, progress, settings
+    └── views/            One file per screen: today, food, shopping, workout, weather, progress, settings
 ```
 
 **Suggested reading order:** `storage.js` → `calc.js` → `app.js` → `views/today.js` → `workouts.js` → the rest.

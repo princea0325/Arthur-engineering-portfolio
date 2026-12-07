@@ -30,6 +30,7 @@ export const DEFAULT_STATE = {
   weights: [],       // [ {date, lb} ]
   tests: [],         // [ {date, pushups, situps, runSeconds} ]
   workoutsDone: [],  // [ {date, title} ]
+  shoppingList: [],  // [ {id, name, qty, category, checked} ]
   settings: {
     location: 'gym', // 'gym' | 'home'
     weatherPlace: null // {name, lat, lon}
