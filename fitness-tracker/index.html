@@ -4,12 +4,19 @@
   <meta charset="utf-8">
   <!-- Makes the page fit phone screens instead of showing a zoomed-out desktop page -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1f6fd1">
+  <meta name="theme-color" content="#f5f3ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#16181b" media="(prefers-color-scheme: dark)">
   <!-- Lets you "Add to Home Screen" so it opens like an app -->
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/icon.svg">
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+  <!-- iPhone home-screen icon (iOS ignores SVG icons) and the name shown under it -->
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="FitTrack">
+  <!-- Open full-screen (no browser address bar) when launched from the home screen -->
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>FitTrack — Workouts & Calories</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
@@ -23,12 +30,12 @@
   <main id="view" tabindex="-1"></main>
 
   <nav class="tabbar" aria-label="Main">
-    <a href="#today"    data-tab="today"><span aria-hidden="true">🏠</span>Today</a>
-    <a href="#food"     data-tab="food"><span aria-hidden="true">🍽️</span>Food</a>
-    <a href="#shopping" data-tab="shopping"><span aria-hidden="true">🛒</span>List</a>
-    <a href="#workout"  data-tab="workout"><span aria-hidden="true">💪</span>Workout</a>
-    <a href="#weather"  data-tab="weather"><span aria-hidden="true">🌦️</span>Weather</a>
-    <a href="#progress" data-tab="progress"><span aria-hidden="true">📈</span>Progress</a>
+    <a href="#today"    data-tab="today"><span class="tab-ico" data-icon="home"></span>Today</a>
+    <a href="#food"     data-tab="food"><span class="tab-ico" data-icon="food"></span>Food</a>
+    <a href="#shopping" data-tab="shopping"><span class="tab-ico" data-icon="cart"></span>List</a>
+    <a href="#workout"  data-tab="workout"><span class="tab-ico" data-icon="dumbbell"></span>Workout</a>
+    <a href="#weather"  data-tab="weather"><span class="tab-ico" data-icon="cloud"></span>Weather</a>
+    <a href="#progress" data-tab="progress"><span class="tab-ico" data-icon="chart"></span>Progress</a>
   </nav>
 
   <!-- Pop-up: confirm a food before adding it -->
@@ -71,6 +78,9 @@
       <div class="row end"><button id="scan-close" class="ghost">Close</button></div>
     </div>
   </dialog>
+
+  <!-- Floating rest timer: lives outside <main> so it keeps running when you switch screens -->
+  <div id="rest-timer" hidden></div>
 
   <div id="toast" role="status" aria-live="polite"></div>
 

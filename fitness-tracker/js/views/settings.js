@@ -2,6 +2,7 @@
 import { DEFAULT_STATE, exportBackup, importBackup } from '../storage.js';
 import { bmr, tdee, calorieTarget, macroTargets, bmi, weeksToGoal, fmtTime, parseTime } from '../calc.js';
 import { esc, fmt, toast, latestWeight } from '../ui.js';
+import { DEFAULT_GOAL_OZ } from '../hydration.js';
 
 export const title = 'Settings';
 
@@ -23,6 +24,7 @@ export function render(ctx, el) {
         <tr><td>− deficit for ${p.lossPerWeekLb} lb/week</td><td>−${fmt(p.lossPerWeekLb * 500)}</td></tr>
         <tr class="total"><td>Daily calorie target</td><td>${fmt(target)}</td></tr>
         <tr><td>Protein / carbs / fat</td><td>${mac.protein} / ${mac.carbs} / ${mac.fat} g</td></tr>
+        <tr><td>Daily water goal (before workout/heat bonus)</td><td>${p.waterGoalOz ?? DEFAULT_GOAL_OZ[p.sex]} oz</td></tr>
         <tr><td>BMI now → at goal</td><td>${bmi(weight, p.heightIn).toFixed(1)} → ${bmi(p.goalWeightLb, p.heightIn).toFixed(1)}</td></tr>
         <tr><td>Estimated goal date</td><td>~${weeks} weeks (${esc(goalDate)})</td></tr>
       </table>
@@ -48,6 +50,9 @@ export function render(ctx, el) {
           <select name="lossPerWeekLb">
             ${[0.5, 1, 1.5, 2].map(v => `<option value="${v}" ${p.lossPerWeekLb === v ? 'selected' : ''}>${v} lb / week</option>`).join('')}
           </select></label>
+      </div>
+      <div class="grid-2">
+        <label>Water goal (oz/day) <input name="waterGoalOz" type="number" min="16" max="250" inputmode="numeric" value="${p.waterGoalOz ?? ''}" placeholder="Auto: ${DEFAULT_GOAL_OZ[p.sex]}"></label>
       </div>
       <h3>Fitness test goals</h3>
       <div class="grid-2">
@@ -75,6 +80,7 @@ export function render(ctx, el) {
     Object.assign(p, {
       age: n('age'), sex: f.get('sex'), heightIn: n('heightIn'), startWeightLb: n('startWeightLb'),
       goalWeightLb: n('goalWeightLb'), startDate: f.get('startDate'), activity: n('activity'), lossPerWeekLb: n('lossPerWeekLb'),
+      waterGoalOz: f.get('waterGoalOz') ? n('waterGoalOz') : null,
     });
     Object.assign(g, { pushups: n('pushups'), situps: n('situps'), runSeconds: parseTime(f.get('run')) ?? g.runSeconds });
     ctx.save(); toast('Saved');

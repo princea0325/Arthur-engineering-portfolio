@@ -1,6 +1,7 @@
 // views/weather.js — forecast with a "should I head out?" verdict.
 import { describe, badWeatherReasons, searchPlace, myLocation } from '../weather.js';
-import { esc, toast } from '../ui.js';
+import { outfitAdvice } from '../outfit.js';
+import { esc, toast, icon } from '../ui.js';
 
 export const title = 'Weather';
 
@@ -12,6 +13,8 @@ export function render(ctx, el) {
   const place = s.settings.weatherPlace;
   const w = ctx.weather;
   const d = w.data;
+  const mode = (ctx.weatherUI ||= { mode: 'out' }).mode;
+  const fit = d ? outfitAdvice(d.current, mode) : null;
 
   el.innerHTML = `
     <section class="card">
@@ -22,7 +25,7 @@ export function render(ctx, el) {
         <input name="q" placeholder="City or ZIP code" aria-label="City or ZIP code" required>
         <button class="ghost">Search</button>
       </form>
-      <button class="ghost block" id="gps">📍 Use my current location</button>
+      <button class="soft block" id="gps">📍 Use my current location</button>
       <ul class="results" id="place-results"></ul>
     </section>
 
@@ -37,8 +40,25 @@ export function render(ctx, el) {
           <span class="muted small">Feels ${Math.round(d.current.feelsF)}° · Wind ${Math.round(d.current.windMph)} mph</span></div>
       </div>
       ${d.bad
-        ? `<div class="alert warn">⚠️ <strong>Heads up before you leave:</strong> ${esc(d.reasons.join(', '))} in the next few hours. Consider the gym, the pool, or a home workout.</div>`
-        : `<div class="alert ok">✅ Looks fine for heading out or an outdoor walk.</div>`}
+        ? `<div class="alert warn">${icon('alert')}<span><strong>Heads up before you leave:</strong> ${esc(d.reasons.join(', '))} in the next few hours. Consider the gym, the pool, or a home workout.</span></div>`
+        : `<div class="alert ok">${icon('check')}<span>Looks fine for heading out or an outdoor walk.</span></div>`}
+    </section>
+
+    <section class="card outfit">
+      <div class="row between">
+        <h2>${icon('shirt')} What to wear</h2>
+        <span class="pill">${esc(fit.label)}</span>
+      </div>
+      <div class="segmented small-seg" role="group" aria-label="Outfit for">
+        <button data-mode="out" class="${mode === 'out' ? 'on' : ''}">Heading out</button>
+        <button data-mode="walk" class="${mode === 'walk' ? 'on' : ''}">Outdoor workout</button>
+      </div>
+      <p class="muted small">${mode === 'walk'
+        ? `Feels like ${Math.round(d.current.feelsF)}°F, but you'll warm up, so dress as if it's ~${fit.effectiveF}°F.`
+        : `Dressed for a "feels like" of ${Math.round(d.current.feelsF)}°F.`}</p>
+      ${fit.warning ? `<div class="alert warn">${icon('alert')}<span>${esc(fit.warning)}</span></div>` : ''}
+      <ul class="bullets">${fit.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>
+      ${fit.extras.length ? `<h3>Also bring</h3><ul class="bullets">${fit.extras.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : ''}
     </section>
 
     <section class="card">
@@ -69,6 +89,8 @@ export function render(ctx, el) {
       </ul>
       <p class="muted small">Forecast data: Open-Meteo.com</p>
     </section>` : ''}`;
+
+  el.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { ctx.weatherUI.mode = b.dataset.mode; ctx.render(); });
 
   const setPlace = p => { s.settings.weatherPlace = p; ctx.save(); ctx.loadWeather(true); };
 

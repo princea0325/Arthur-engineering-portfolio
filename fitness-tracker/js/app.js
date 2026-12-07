@@ -5,7 +5,8 @@
 
 import { load, save, todayISO } from './storage.js';
 import { getForecast } from './weather.js';
-import { $, $$ } from './ui.js';
+import { $, $$, icon } from './ui.js';
+import { initTimer } from './timer.js';
 import * as today from './views/today.js';
 import * as food from './views/food.js';
 import * as workout from './views/workout.js';
@@ -50,21 +51,29 @@ function currentTab() {
   return VIEWS[tab] ? tab : 'today';
 }
 
+let lastTab = null;
 function render() {
   const tab = currentTab();
   const view = VIEWS[tab];
   $('#page-title').textContent = view.title;
   $('#topbar-extra').innerHTML = tab === 'settings'
     ? '<a href="#today" class="icon-btn" aria-label="Close settings">✕</a>'
-    : '<a href="#settings" class="icon-btn" aria-label="Settings">⚙️</a>';
+    : `<a href="#settings" class="icon-btn" aria-label="Settings">${icon('gear')}</a>`;
   $$('.tabbar a').forEach(a => a.classList.toggle('active', a.dataset.tab === tab));
   // Give each draw a FRESH container. Event listeners attached to the old one are
   // thrown away with it, so they never pile up when the screen is redrawn.
   const container = document.createElement('div');
-  container.className = 'view-inner';
+  // Fade in only when you switch screens: redraws on the same screen (tapping a set,
+  // adding water) should update instantly instead of flashing.
+  container.className = tab === lastTab ? 'view-inner' : 'view-inner enter';
+  lastTab = tab;
   $('#view').replaceChildren(container);
   view.render(ctx, container);
 }
+
+// Fill in the tab bar's line icons.
+$$('[data-icon]').forEach(s => { s.innerHTML = icon(s.dataset.icon); });
+initTimer();
 
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
 render();

@@ -3,77 +3,117 @@ import { todayISO } from '../storage.js';
 import { calorieTarget, macroTargets, bmi } from '../calc.js';
 import { programWeek, programPhase, WEEKLY_SCHEDULE, TYPE_LABELS } from '../workouts.js';
 import { describe } from '../weather.js';
-import { esc, fmt, fmt1, bar, totals, latestWeight, toast } from '../ui.js';
+import { outfitAdvice } from '../outfit.js';
+import { DEFAULT_GOAL_OZ, QUICK_ADDS, waterTotal, waterGoal, ozToCups } from '../hydration.js';
+import { esc, fmt, fmt1, bar, totals, latestWeight, toast, icon, ring, greeting, niceDate } from '../ui.js';
 
 export const title = 'Today';
 
 export function render(ctx, el) {
   const s = ctx.state, p = s.profile;
+  const today = todayISO();
   const weight = latestWeight(s);
   const target = calorieTarget({ ...p, weightLb: weight });
   const macros = macroTargets(p, target);
-  const t = totals(s.foodLog[todayISO()] || []);
+  const t = totals(s.foodLog[today] || []);
   const left = target - t.kcal;
 
   const week = programWeek(p.startDate);
   const phase = programPhase(week);
   const type = WEEKLY_SCHEDULE[new Date().getDay()];
-  const doneToday = s.workoutsDone.some(w => w.date === todayISO());
+  const doneToday = s.workoutsDone.some(w => w.date === today);
+
+  const w = ctx.weather;
+  const hot = (w.data?.current.feelsF ?? 0) >= 85;
+  const waterLog = s.water[today] || [];
+  const drank = waterTotal(waterLog);
+  const goalOz = waterGoal(p.waterGoalOz ?? DEFAULT_GOAL_OZ[p.sex], { workoutDay: type !== 'recovery', hot });
 
   const lost = p.startWeightLb - weight;
   const toLose = p.startWeightLb - p.goalWeightLb;
 
-  const w = ctx.weather;
   let weatherHtml;
-  if (!s.settings.weatherPlace) weatherHtml = `<p class="muted">Set your location to see the forecast.</p><a class="btn ghost" href="#weather">Set location</a>`;
+  if (!s.settings.weatherPlace) weatherHtml = `<p class="muted">Set your location to see the forecast and what to wear.</p><a class="btn soft" href="#weather">Set location</a>`;
   else if (w.loading && !w.data) weatherHtml = `<p class="muted">Loading forecast…</p>`;
   else if (w.error && !w.data) weatherHtml = `<p class="error">${esc(w.error)}</p>`;
   else if (w.data) {
-    const [label, icon] = describe(w.data.current.code);
+    const [label, emoji] = describe(w.data.current.code);
+    const fit = outfitAdvice(w.data.current, 'out');
     weatherHtml = `
-      <div class="row between">
-        <div><div class="big">${icon} ${Math.round(w.data.current.tempF)}°F</div>
-        <div class="muted small">${esc(label)} · feels ${Math.round(w.data.current.feelsF)}°</div></div>
-        <a href="#weather" class="btn ghost small">Forecast</a>
-      </div>
+      <a href="#weather" class="weather-row">
+        <span class="weather-emoji" aria-hidden="true">${emoji}</span>
+        <span class="grow"><span class="big">${Math.round(w.data.current.tempF)}°</span>
+          <span class="muted"> ${esc(label)} · feels ${Math.round(w.data.current.feelsF)}°</span></span>
+        <span class="chev" aria-hidden="true">›</span>
+      </a>
+      <div class="tip">${icon('shirt')}<span><strong>Wear:</strong> ${esc([...fit.items.slice(0, 2), ...fit.extras.slice(0, 1)].join(', '))}</span></div>
       ${w.data.bad
-        ? `<div class="alert warn">⚠️ <strong>Bad weather for heading out:</strong> ${esc(w.data.reasons.join(', '))}. Plan an indoor workout.</div>`
-        : `<div class="alert ok">✅ Good to head out.</div>`}`;
+        ? `<div class="alert warn">${icon('alert')}<span><strong>Not great for heading out:</strong> ${esc(w.data.reasons.join(', '))}. An indoor workout is a good call.</span></div>`
+        : `<div class="alert ok">${icon('check')}<span>Good to head out.</span></div>`}`;
   }
 
   el.innerHTML = `
-    <section class="card hero">
-      <div class="muted small">Calories left today</div>
-      <div class="hero-num ${left < 0 ? 'over' : ''}">${fmt(Math.abs(left))}${left < 0 ? ' over' : ''}</div>
-      ${bar(t.kcal, target, { cls: left < 0 ? 'over' : '', label: `${fmt(t.kcal)} eaten of ${fmt(target)} target` })}
-      <div class="macros">
-        <div><span class="muted small">Protein</span>${bar(t.protein, macros.protein, { label: `${fmt(t.protein)} / ${macros.protein} g` })}</div>
-        <div><span class="muted small">Carbs</span>${bar(t.carbs, macros.carbs, { label: `${fmt(t.carbs)} / ${macros.carbs} g` })}</div>
-        <div><span class="muted small">Fat</span>${bar(t.fat, macros.fat, { label: `${fmt(t.fat)} / ${macros.fat} g` })}</div>
+    <div class="hello">
+      <div class="muted">${esc(niceDate(today, { weekday: 'long', month: 'long', day: 'numeric' }))}</div>
+      <div class="hello-title">${greeting()} 👋</div>
+    </div>
+
+    <section class="card hero-card">
+      ${ring(Math.min(t.kcal, target), target, {
+        cls: left < 0 ? 'over' : '',
+        center: `<div class="ring-num">${fmt(Math.abs(left))}</div><div class="ring-sub">${left < 0 ? 'kcal over' : 'kcal left'}</div>`,
+      })}
+      <div class="hero-side">
+        <div><div class="label">Eaten</div><div class="val">${fmt(t.kcal)}</div></div>
+        <div><div class="label">Target</div><div class="val">${fmt(target)}</div></div>
       </div>
-      <a href="#food" class="btn primary block">+ Log food</a>
+      <div class="macros">
+        <div><span class="label">Protein</span>${bar(t.protein, macros.protein, { cls: 'protein' })}<span class="small">${fmt(t.protein)}<span class="muted"> / ${macros.protein} g</span></span></div>
+        <div><span class="label">Carbs</span>${bar(t.carbs, macros.carbs, { cls: 'carbs' })}<span class="small">${fmt(t.carbs)}<span class="muted"> / ${macros.carbs} g</span></span></div>
+        <div><span class="label">Fat</span>${bar(t.fat, macros.fat, { cls: 'fat' })}<span class="small">${fmt(t.fat)}<span class="muted"> / ${macros.fat} g</span></span></div>
+      </div>
+      <a href="#food" class="btn primary block">${icon('plus')} Log food</a>
+    </section>
+
+    <section class="card water-card">
+      <div class="row between">
+        <h2>${icon('drop', 'tint-water')} Water</h2>
+        <span class="small muted">${fmt1(ozToCups(drank))} of ${fmt1(ozToCups(goalOz))} cups</span>
+      </div>
+      <div class="water-top">
+        ${ring(drank, goalOz, { size: 92, stroke: 10, cls: 'water', center: `<div class="ring-num sm">${Math.round(Math.min(100, drank / goalOz * 100))}%</div>` })}
+        <div class="grow">
+          <div class="water-amount"><strong>${fmt(drank)}</strong> <span class="muted">/ ${goalOz} oz</span></div>
+          <div class="small muted">${drank >= goalOz ? 'Goal reached. Nice hydration! 🎉'
+            : `${fmt(goalOz - drank)} oz to go${type !== 'recovery' ? ' · workout day +16 oz' : ''}${hot ? ' · hot day +16 oz' : ''}`}</div>
+        </div>
+      </div>
+      <div class="water-btns">
+        ${QUICK_ADDS.map(q => `<button class="water-btn" data-oz="${q.oz}"><strong>${q.label}</strong><span>${q.sub}</span></button>`).join('')}
+      </div>
+      ${waterLog.length ? `<button class="link-btn" id="water-undo">${icon('undo')} Undo last (${fmt1(waterLog.at(-1))} oz)</button>` : ''}
     </section>
 
     <section class="card">
       <div class="row between">
-        <h2>Today's workout</h2>
+        <h2>${icon('dumbbell')} Today's workout</h2>
         <span class="pill">Week ${week} · ${esc(phase.name)}</span>
       </div>
       <p class="big-ish">${esc(TYPE_LABELS[type])}</p>
       <p class="muted small">${esc(phase.focus)}</p>
-      ${doneToday ? '<div class="alert ok">✅ Workout done today. Nice work!</div>' : ''}
-      <a href="#workout" class="btn ${doneToday ? 'ghost' : 'primary'} block">${doneToday ? 'View workouts' : 'Start workout'}</a>
+      ${doneToday ? `<div class="alert ok">${icon('check')}<span>Workout done today. Nice work!</span></div>` : ''}
+      <a href="#workout" class="btn ${doneToday ? 'soft' : 'primary'} block">${doneToday ? 'View workouts' : 'Start workout'}</a>
     </section>
 
-    <section class="card"><h2>Weather</h2>${weatherHtml}</section>
+    <section class="card"><h2>${icon('cloud')} Weather</h2>${weatherHtml}</section>
 
     <section class="card">
-      <h2>Weight goal</h2>
+      <h2>${icon('chart')} Weight goal</h2>
       <div class="stats">
-        <div><div class="stat">${fmt1(weight)}</div><div class="muted small">current lb</div></div>
-        <div><div class="stat">${fmt1(Math.max(0, lost))}</div><div class="muted small">lost</div></div>
-        <div><div class="stat">${fmt1(Math.max(0, weight - p.goalWeightLb))}</div><div class="muted small">to go</div></div>
-        <div><div class="stat">${bmi(weight, p.heightIn).toFixed(1)}</div><div class="muted small">BMI</div></div>
+        <div><div class="stat">${fmt1(weight)}</div><div class="label">current</div></div>
+        <div><div class="stat">${fmt1(Math.max(0, lost))}</div><div class="label">lost</div></div>
+        <div><div class="stat">${fmt1(Math.max(0, weight - p.goalWeightLb))}</div><div class="label">to go</div></div>
+        <div><div class="stat">${bmi(weight, p.heightIn).toFixed(1)}</div><div class="label">BMI</div></div>
       </div>
       ${bar(Math.max(0, lost), toLose, { cls: 'good', label: `${Math.round(Math.max(0, lost) / toLose * 100)}% of the way to ${p.goalWeightLb} lb` })}
       <form id="quick-weigh" class="row">
@@ -82,11 +122,19 @@ export function render(ctx, el) {
       </form>
     </section>`;
 
+  el.querySelectorAll('[data-oz]').forEach(b => b.onclick = () => {
+    const oz = Number(b.dataset.oz);
+    (s.water[today] ||= []).push(oz);
+    ctx.save();
+    const total = waterTotal(s.water[today]);
+    toast(total >= goalOz && total - oz < goalOz ? 'Water goal reached! 💧🎉' : `+${fmt1(oz)} oz water`);
+  });
+  el.querySelector('#water-undo')?.addEventListener('click', () => { s.water[today].pop(); ctx.save(); });
+
   el.querySelector('#quick-weigh').addEventListener('submit', e => {
     e.preventDefault();
     const lb = Number(new FormData(e.target).get('lb'));
-    const date = todayISO();
-    s.weights = s.weights.filter(x => x.date !== date).concat({ date, lb });
+    s.weights = s.weights.filter(x => x.date !== today).concat({ date: today, lb });
     ctx.save();
     toast(`Logged ${lb} lb`);
   });

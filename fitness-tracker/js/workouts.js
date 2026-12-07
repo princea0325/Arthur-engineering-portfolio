@@ -169,7 +169,7 @@ function strengthWork(phase, location, rand, maxes) {
   const pickOne = group => pick(STRENGTH[group].filter(at(location)), 1, rand)[0];
   const moves = ['legs', 'pull', 'hinge', 'push', 'core'].map(pickOne).filter(Boolean);
   return moves.map(m => ({
-    name: m.name,
+    name: m.name, sets: phase.sets,
     detail: `${phase.sets} × ${m.timed ? '20–45 sec' : phase.reps} · ${m.tip}`,
   }));
 }
@@ -182,8 +182,8 @@ function testPrep(phase, maxes) {
   const suReps = maxes?.situps ? Math.max(5, Math.round(maxes.situps * 0.6)) : [12, 12, 12, 15][phase.num - 1];
   const sets = phase.num >= 3 ? 4 : 3;
   const items = [
-    { name: pu.name, detail: `${sets} × ${puReps} · ${pu.detail} Rest 60–90 sec.` },
-    { name: su.name, detail: `${sets} × ${suReps} · ${su.detail} Rest 60 sec.` },
+    { name: pu.name, sets, detail: `${sets} × ${puReps} · ${pu.detail} Rest 60–90 sec.` },
+    { name: su.name, sets, detail: `${sets} × ${suReps} · ${su.detail} Rest 60 sec.` },
   ];
   if (phase.num === 4) {
     items.push({ name: '1-minute timed practice', detail: 'Set a timer: max push-ups in 1 min, rest 3 min, max sit-ups in 1 min. Log it on the Progress tab.' });
@@ -240,8 +240,8 @@ export function generateWorkout({ type, location = 'gym', week = 1, seed = 1, ba
 
   if (type === 'strength') {
     sections.push({ title: 'Warm-up', items: pick(WARMUP, 3, rand) });
-    sections.push({ title: 'Strength circuit', note: `Do each move once, then repeat the circuit ${phase.sets}×. Rest 60–90 sec between moves. Pick a weight where the last 2 reps are hard but clean.`, items: strengthWork(phase, location, rand, maxes) });
-    sections.push({ title: 'Test prep: push-ups & sit-ups', items: testPrep(phase, maxes) });
+    sections.push({ title: 'Strength circuit', rest: true, note: `Do each move once, then repeat the circuit ${phase.sets}×. Rest 60–90 sec between moves. Pick a weight where the last 2 reps are hard but clean.`, items: strengthWork(phase, location, rand, maxes) });
+    sections.push({ title: 'Test prep: push-ups & sit-ups', rest: true, items: testPrep(phase, maxes) });
     sections.push({ title: 'Cooldown stretches', items: stretches(rand, 5) });
     minutes = 45 + phase.num * 5;
   } else if (type === 'cardio') {
@@ -254,7 +254,7 @@ export function generateWorkout({ type, location = 'gym', week = 1, seed = 1, ba
   } else if (type === 'test') {
     sections.push({ title: 'Warm-up', items: pick(WARMUP, 4, rand) });
     sections.push({ title: 'Run training (1.5-mile goal)', items: [runPlan(phase, week, location, goalRunSeconds, badWeather)] });
-    sections.push({ title: 'Test prep: push-ups & sit-ups', items: testPrep(phase, maxes) });
+    sections.push({ title: 'Test prep: push-ups & sit-ups', rest: true, items: testPrep(phase, maxes) });
     sections.push({ title: 'Cooldown stretches', items: stretches(rand, 6) });
     if (location === 'gym') sections.push(sauna(location));
     minutes = 50;
