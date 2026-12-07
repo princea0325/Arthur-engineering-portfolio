@@ -3,6 +3,7 @@ import { DEFAULT_STATE, exportBackup, importBackup } from '../storage.js';
 import { bmr, tdee, calorieTarget, macroTargets, bmi, weeksToGoal, fmtTime, parseTime } from '../calc.js';
 import { esc, fmt, toast, latestWeight } from '../ui.js';
 import { DEFAULT_GOAL_OZ } from '../hydration.js';
+import { APP_VERSION } from '../version.js';
 
 export const title = 'Settings';
 
@@ -71,7 +72,8 @@ export function render(ctx, el) {
         <label class="btn ghost">⬆️ Import backup <input type="file" id="import" accept="application/json" hidden></label>
       </div>
       <button class="danger" id="reset">Erase all data</button>
-    </section>`;
+    </section>
+    <p class="muted small center" id="app-version">FitTrack version ${esc(APP_VERSION)}</p>`;
 
   el.querySelector('#profile-form').onsubmit = e => {
     e.preventDefault();
