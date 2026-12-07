@@ -4,6 +4,9 @@ import { parseNutritionLabel } from '../js/label-parser.js';
 import { bmr, calorieTarget, bmi, parseTime, fmtTime } from '../js/calc.js';
 import { generateWorkout, programPhase, cardioPlan } from '../js/workouts.js';
 import { guessCategory, addItem, groupForStore, STAPLES } from '../js/shopping.js';
+import { waterTotal, waterGoal, DEFAULT_GOAL_OZ } from '../js/hydration.js';
+import { outfitAdvice, gymBag } from '../js/outfit.js';
+import { fmtClock } from '../js/timer.js';
 
 let failed = 0;
 function check(name, actual, expected) {
@@ -88,6 +91,41 @@ check('empty name is ignored', addItem([], '   ').status, 'empty');
 L = ['Steak', 'Apples', 'Milk', 'Soda'].reduce((acc, n) => addItem(acc, n).list, []);
 L[1] = { ...L[1], checked: true };
 check('groups follow store order and hide checked items', groupForStore(L).map(g => g.category), ['Meat & Seafood', 'Dairy & Eggs', 'Drinks']);
+
+// --- Water ---
+check('water total adds drinks', waterTotal([8, 16.9, 8]), 32.9);
+check('water total of nothing is 0', waterTotal(), 0);
+check('default goal (men) is 100 oz', DEFAULT_GOAL_OZ.male, 100);
+check('workout day + hot day add 16 oz each', waterGoal(100, { workoutDay: true, hot: true }), 132);
+
+// --- Outfits ---
+const cold = outfitAdvice({ feelsF: 28, code: 3, precipProb: 0, windMph: 5, uv: 1, isDay: true }, 'out');
+check('28°F heading out = very cold, winter coat', [cold.label, cold.items[0]], ['Very cold', 'Insulated winter coat']);
+const coldWalk = outfitAdvice({ feelsF: 28, code: 3, precipProb: 0, windMph: 5, uv: 1, isDay: true }, 'walk');
+check('same day for a walk: dress ~15°F warmer (43°F = chilly)', [coldWalk.effectiveF, coldWalk.label], [43, 'Chilly']);
+const rain = outfitAdvice({ feelsF: 62, code: 63, precipProb: 80, windMph: 18, uv: 2, isDay: true }, 'out');
+check('rain + wind add a rain jacket and windproof layer', rain.extras.some(e => /rain jacket/i.test(e)) && rain.extras.some(e => /windproof/i.test(e)), true);
+const sunny = outfitAdvice({ feelsF: 88, code: 0, precipProb: 0, windMph: 3, uv: 8, isDay: true }, 'walk');
+check('hot sunny walk: wicking tee + sunscreen', [sunny.label, sunny.extras.some(e => /sunscreen/i.test(e))], ['Hot', true]);
+const night = outfitAdvice({ feelsF: 55, code: 1, precipProb: 0, windMph: 3, uv: 0, isDay: false }, 'walk');
+check('night walk: reflective clothing, no sunscreen', [night.extras.some(e => /reflective/i.test(e)), night.extras.some(e => /sunscreen/i.test(e))], [true, false]);
+const storm = outfitAdvice({ feelsF: 70, code: 95, precipProb: 90, windMph: 10, uv: 0, isDay: true }, 'walk');
+check('thunderstorm: warns against outdoor workout', /skip the outdoor workout/i.test(storm.warning), true);
+const swimDay = { sections: [{ title: 'Low-impact cardio', items: [{ name: 'Swimming', detail: '' }] }, { title: 'Sauna cooldown', items: [] }] };
+const bag = gymBag(swimDay);
+check('swim + sauna day bag has swimsuit, goggles, flip-flops, extra towel',
+  ['Swimsuit', 'Goggles', 'Flip-flops for the locker room', 'Extra towel for the sauna'].every(i => bag.includes(i)), true);
+check('regular gym bag has no swimsuit', gymBag({ sections: [{ title: 'Strength', items: [{ name: 'Leg press', detail: '' }] }] }).includes('Swimsuit'), false);
+
+// --- Rest timer display ---
+check('timer shows 1:30 for 90 s', fmtClock(90), '1:30');
+check('timer rounds up (89.2 s -> 1:30)', fmtClock(89.2), '1:30');
+check('timer shows 0:05', fmtClock(4.1), '0:05');
+
+// --- Workout sets for the rest timer ---
+const ws = generateWorkout({ type: 'strength', location: 'gym', week: 6, seed: 2 });
+check('strength + test prep sections are marked for rest', ws.sections.filter(s => s.rest).map(s => s.title), ['Strength circuit', 'Test prep: push-ups & sit-ups']);
+check('strength exercises carry their set count', ws.sections[1].items.every(i => i.sets === 3), true);
 
 console.log(failed ? `\n${failed} test(s) FAILED` : '\nAll tests passed ✔');
 process.exit(failed ? 1 : 0);

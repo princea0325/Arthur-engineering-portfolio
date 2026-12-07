@@ -17,6 +17,7 @@ export const DEFAULT_STATE = {
     sex: 'male',      // 'male' | 'female' — used by the calorie formula
     activity: 1.375,  // 1.2 desk job, 1.375 lightly active, 1.55 moderately active
     lossPerWeekLb: 1.5,
+    waterGoalOz: null, // null = automatic (100 oz men / 72 oz women)
     startDate: todayISO(),
   },
   // The fitness test you're training for. Edit these to match your real test.
@@ -30,9 +31,12 @@ export const DEFAULT_STATE = {
   weights: [],       // [ {date, lb} ]
   tests: [],         // [ {date, pushups, situps, runSeconds} ]
   workoutsDone: [],  // [ {date, title} ]
+  water: {},         // { '2026-12-07': [8, 16.9, 8] } — ounces per drink
   shoppingList: [],  // [ {id, name, qty, category, checked} ]
   settings: {
     location: 'gym', // 'gym' | 'home'
+    restSeconds: 90,   // rest timer default
+    autoRest: true,    // start the rest timer when you finish a set
     weatherPlace: null // {name, lat, lon}
   }
 };

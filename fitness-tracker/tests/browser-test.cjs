@@ -24,6 +24,8 @@ const forecast = {
     precipitation_probability: hours.map((_, i) => (i < 6 ? 80 : 10)),
     weather_code: hours.map((_, i) => (i < 6 ? 63 : 2)),
     wind_speed_10m: hours.map(() => 10),
+    uv_index: hours.map(() => 1),
+    is_day: hours.map(() => 1),
   },
   daily: {
     time: [0, 1, 2, 3, 4].map(i => { const d = new Date(now.getTime() + i * 864e5); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }),
@@ -48,7 +50,9 @@ const fakeTesseract = `window.Tesseract = { recognize: async (img, lang, opts) =
 
 (async () => {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  // reducedMotion: the fake clock used for timer tests would freeze fade-in animations mid-way
+  // in screenshots. A separate check below proves the fade-in finishes on a real clock.
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
@@ -77,9 +81,18 @@ const fakeTesseract = `window.Tesseract = { recognize: async (img, lang, opts) =
   const check = (name, ok) => { results.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}`); };
   const shot = name => page.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage: true });
 
+  await page.clock.install();
   await page.goto('http://app.test/index.html');
-  await page.waitForSelector('.hero-num');
-  check('Today screen shows calorie target', (await page.textContent('.hero-num')).trim() === '2,360');
+  await page.waitForSelector('.ring-num');
+  check('Today screen shows calorie target', (await page.textContent('.hero-card .ring-num')).trim() === '2,360');
+
+  // Water: 8 + 16.9 + 8 = 32.9 oz, then undo the last cup
+  await page.click('.water-btn[data-oz="8"]');
+  await page.click('.water-btn[data-oz="16.9"]');
+  await page.click('.water-btn[data-oz="8"]');
+  check('Water adds up (33 of goal)', (await page.textContent('.water-amount')).includes('33'));
+  await page.click('#water-undo');
+  check('Water undo removes the last drink', (await page.textContent('.water-amount')).includes('25'));
 
   // Weather: search "Springfield, IL" -> Illinois should be ranked first
   await page.click('a[data-tab="weather"]');
@@ -90,6 +103,9 @@ const fakeTesseract = `window.Tesseract = { recognize: async (img, lang, opts) =
   await page.click('#place-results button');
   await page.waitForSelector('.hours .hour');
   check('Bad-weather warning shown for rain', (await page.textContent('main')).includes('Heads up before you leave'));
+  check('Outfit card suggests a rain jacket on a rainy day', (await page.textContent('.outfit')).toLowerCase().includes('rain jacket'));
+  await page.click('.outfit [data-mode="walk"]');
+  check('Outdoor-workout mode dresses ~15°F warmer', (await page.textContent('.outfit')).includes('dress as if'));
   await shot('3-weather');
 
   // Today with weather
@@ -176,6 +192,36 @@ const fakeTesseract = `window.Tesseract = { recognize: async (img, lang, opts) =
   await page.click('#clear-checked');
   check('Clear checked removes bought items', (await page.$$('.shop-item')).length === 3);
 
+  // Rest timer: tapping a set bubble auto-starts rest
+  await page.click('a[data-tab="workout"]');
+  await page.click('button[data-type="strength"]');
+  await page.click('button[data-loc="gym"]');
+  await page.click('.set[data-set="1-0-0"]');
+  await page.waitForSelector('#rest-timer:not([hidden])');
+  check('Finishing a set starts the 90 s rest timer', (await page.textContent('#rest-timer .rt-time')).trim() === '1:30');
+  check('Set bubble shows as done', await page.isVisible('.set[data-set="1-0-0"].on'));
+  await page.click('#rest-timer [data-rt="plus"]');
+  check('+15 adds time', (await page.textContent('#rest-timer .rt-time')).trim() === '1:45');
+  await page.clock.fastForward(60000);
+  check('Timer counts down (1 min later: 0:45)', (await page.textContent('#rest-timer .rt-time')).trim() === '0:45');
+  await page.click('a[data-tab="food"]');
+  check('Timer keeps running on other screens', await page.isVisible('#rest-timer'));
+  await page.click('a[data-tab="workout"]');
+  await shot('4b-rest-timer');
+  await page.clock.fastForward(50000);
+  check('"Rest over" shows when time is up', (await page.textContent('#rest-timer')).includes('Rest over'));
+  await page.clock.fastForward(10000);
+  check('Finished timer hides itself', await page.isHidden('#rest-timer'));
+  await page.click('button[data-rest="60"]');
+  check('Preset starts a 1:00 timer', (await page.textContent('#rest-timer .rt-time')).trim() === '1:00');
+  await page.click('#rest-timer [data-rt="close"]');
+  check('Timer can be stopped', await page.isHidden('#rest-timer'));
+  await page.click('#auto-rest');
+  await page.click('.set[data-set="1-0-1"]');
+  check('Auto-start can be turned off', await page.isHidden('#rest-timer'));
+  await page.click('#auto-rest');
+  check('Gym bag checklist shown at the gym', (await page.textContent('main')).includes('Gym bag'));
+
   // Workout
   await page.click('a[data-tab="workout"]');
   await page.click('button[data-type="cardio"]');
@@ -235,6 +281,23 @@ const fakeTesseract = `window.Tesseract = { recognize: async (img, lang, opts) =
     const i = errors.indexOf('Failed to load resource: net::ERR_FAILED');
     if (i >= 0) errors.splice(i, 1);
   }
+  // Real clock + animations on: switching screens must fade in fully (not stay transparent).
+  const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const p2 = await ctx2.newPage();
+  await p2.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.host !== 'app.test') return route.abort();
+    const file = path.join(ROOT, url.pathname);
+    return route.fulfill({ status: 200, contentType: TYPES[path.extname(file)] || 'text/plain', body: fs.readFileSync(file) });
+  });
+  await p2.goto('http://app.test/index.html');
+  await p2.click('a[data-tab="workout"]');
+  await p2.waitForTimeout(600);
+  check('Screen fade-in completes on a real clock', (await p2.$eval('.view-inner', e => getComputedStyle(e).opacity)) === '1');
+  await p2.click('.set[data-set="1-0-0"]').catch(() => p2.click('[data-check]'));
+  check('Redraw on the same screen does not re-play the fade', !(await p2.$eval('.view-inner', e => e.classList.contains('enter'))));
+  await ctx2.close();
+
   check('No JavaScript errors in the console', errors.length === 0);
   if (errors.length) console.log(errors.join('\n'));
   fs.unlinkSync(png);

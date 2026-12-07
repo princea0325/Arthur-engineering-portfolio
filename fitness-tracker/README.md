@@ -5,6 +5,9 @@ A phone-friendly web app built for one goal: **lose 45 lb (270 → 225) and pass
 - 🍽️ **Calorie tracking.** Search by food name, **scan a barcode**, or **photograph a nutrition label** (the app reads it with OCR).
 - 💪 **Workout generator.** Gym or home. Strength, low-impact cardio (swimming, elliptical, long incline treadmill walks, bike), test prep, and recovery, with **sauna cooldowns and stretches**.
 - 📈 **A 4-phase plan** that builds from low-impact work to jogging intervals to your full 1.5-mile run, with push-up and sit-up progressions.
+- 💧 **Water tracking.** One-tap cup/bottle buttons, undo, and a goal that rises on workout and hot days.
+- ⏱️ **Rest timer.** Starts when you tap a finished set; beeps, vibrates and keeps the screen awake.
+- 🧥 **What to wear.** Outfit advice for heading out or an outdoor workout, plus a gym bag checklist.
 - 🛒 **Shopping list.** Check items off as you shop. Grouped by store section in walking order, with one-tap healthy staples.
 - 🌦️ **Weather forecast** with a "bad weather for heading out" warning that also swaps outdoor walks for indoor options.
 - 📊 **Progress.** Weight chart, fitness test log, and workouts completed.
@@ -55,7 +58,10 @@ fitness-tracker/
     ├── scanner.js        Camera barcode scanning + label OCR (Tesseract.js)
     ├── label-parser.js   Turns messy OCR text into calories/protein/carbs/fat
     ├── shopping.js       Shopping list logic: store-section guessing, add/duplicate rules, grouping
-    ├── ui.js             Shared helpers (HTML escaping, progress bars, totals)
+    ├── hydration.js      Water goal and totals
+    ├── outfit.js         What to wear for the weather + gym bag checklist
+    ├── timer.js          Rest timer (timestamp-based, survives screen changes)
+    ├── ui.js             Shared helpers (escaping, bars, rings, icons)
     └── views/            One file per screen: today, food, shopping, workout, weather, progress, settings
 ```
 

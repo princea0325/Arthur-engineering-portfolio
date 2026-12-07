@@ -39,8 +39,8 @@ export async function getForecast(lat, lon) {
   const url = new URL('https://api.open-meteo.com/v1/forecast');
   url.search = new URLSearchParams({
     latitude: lat, longitude: lon,
-    current: 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation',
-    hourly: 'temperature_2m,apparent_temperature,precipitation_probability,weather_code,wind_speed_10m',
+    current: 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation,is_day',
+    hourly: 'temperature_2m,apparent_temperature,precipitation_probability,weather_code,wind_speed_10m,uv_index,is_day',
     daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max',
     temperature_unit: 'fahrenheit', wind_speed_unit: 'mph', precipitation_unit: 'inch',
     timezone: 'auto', forecast_days: 5,
@@ -58,6 +58,7 @@ export async function getForecast(lat, lon) {
       time: t, code: d.hourly.weather_code[j], tempF: d.hourly.temperature_2m[j],
       feelsF: d.hourly.apparent_temperature[j], precipProb: d.hourly.precipitation_probability[j] ?? 0,
       windMph: d.hourly.wind_speed_10m[j],
+      uv: d.hourly.uv_index?.[j] ?? 0, isDay: d.hourly.is_day ? d.hourly.is_day[j] === 1 : true,
     };
   });
 
@@ -69,6 +70,7 @@ export async function getForecast(lat, lon) {
   const current = {
     code: d.current.weather_code, tempF: d.current.temperature_2m, feelsF: d.current.apparent_temperature,
     windMph: d.current.wind_speed_10m, precipProb: hours[0]?.precipProb ?? 0,
+    uv: hours[0]?.uv ?? 0, isDay: d.current.is_day == null ? true : d.current.is_day === 1,
   };
 
   // "Bad" if now OR any of the next 3 hours (your trip there and back) is bad.
